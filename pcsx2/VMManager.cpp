@@ -697,6 +697,12 @@ void VMManager::LoadCoreSettings(SettingsInterface& si)
 	EmuConfig.LoadSave(slw);
 	Patch::ApplyPatchSettingOverrides();
 
+	// Arcade boards need the extended EE and IOP RAM. The settings never hold it, so it is
+	// applied on every load: a reset re-applies the memory mode from this configuration, and
+	// the configuration is reloaded from the settings whenever the ELF changes.
+	if (!s_acgame.empty())
+		EmuConfig.Cpu.ExtraMemory = true;
+
 	// Achievements hardcore mode disallows setting some configuration options.
 	EnforceAchievementsChallengeModeSettings();
 
@@ -1829,7 +1835,6 @@ VMBootResult VMManager::Initialize(const VMBootParameters& boot_params, Error* e
 	s_cpu_implementation_changed = false;
 	UpdateCPUImplementations();
 	mmap_ResetBlockTracking();
-	EmuConfig.Cpu.ExtraMemory = true;
 	if (s_acgame_sys256)
 	{
 		s_sys256_mode = true;

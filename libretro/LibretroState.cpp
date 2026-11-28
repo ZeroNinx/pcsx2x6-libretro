@@ -41,9 +41,10 @@
 namespace
 {
 	constexpr char STATE_MAGIC[8] = {'X', '6', 'L', 'R', 'S', 'T', 'A', 'T'};
-	// 2: segments at their actual length, EE/IOP/ACRAM memory page-encoded. Other versions are
-	// rejected, whatever build wrote them.
-	constexpr u32 FORMAT_VERSION = 2;
+	// 2: segments at their actual length, EE/IOP/ACRAM memory page-encoded.
+	// 3: the identity records the Texture Inside RT mode. Other versions are rejected, whatever
+	// build wrote them.
+	constexpr u32 FORMAT_VERSION = 3;
 	constexpr u32 PLATFORM_WINDOWS_X64 = 1;
 	constexpr u32 MAX_SEGMENTS = 32;
 	// Segments start at this alignment within the state.
@@ -63,6 +64,8 @@ namespace
 		u32 ee_cycle_skip;
 		u32 renderer;
 		float upscale_multiplier;
+		// The GS writes textures it handles differently back into its local memory.
+		u32 texture_inside_rt;
 		u64 patches;
 		// Content of the external files that a load does not restore: the inserted memory cards
 		// (the dongle among them), hashed over their whole current content, and the BIOS NVRAM
@@ -173,6 +176,7 @@ namespace
 		identity->ee_cycle_skip = EmuConfig.Speedhacks.EECycleSkip;
 		identity->renderer = static_cast<u32>(EmuConfig.GS.Renderer);
 		identity->upscale_multiplier = EmuConfig.GS.UpscaleMultiplier;
+		identity->texture_inside_rt = static_cast<u32>(EmuConfig.GS.UserHacks_TextureInsideRt);
 		identity->patches = Patch::GetActivePatchesFingerprint();
 		for (u32 port = 0; port < 2; port++)
 		{
@@ -210,6 +214,7 @@ namespace
 		CHECK_FIELD(ee_cycle_skip, "it was saved with another EE cycle skip");
 		CHECK_FIELD(renderer, "it was saved with another renderer");
 		CHECK_FIELD(upscale_multiplier, "it was saved at another internal resolution");
+		CHECK_FIELD(texture_inside_rt, "it was saved with another Texture Inside Render Target setting");
 		CHECK_FIELD(patches, "it was saved with other patches");
 		CHECK_FIELD(cards, "a memory card or the dongle has changed since it was saved");
 		CHECK_FIELD(persistent_data, "the BIOS NVRAM has changed since it was saved");

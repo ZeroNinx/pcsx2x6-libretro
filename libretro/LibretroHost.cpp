@@ -77,9 +77,10 @@ namespace
 	{
 		std::string bios;
 		bool region_bypass = true;
-		LibretroOptions::MtvuSetting mtvu = LibretroOptions::MtvuSetting::Automatic;
+		LibretroOptions::AutomaticSetting mtvu = LibretroOptions::AutomaticSetting::Automatic;
 		unsigned upscale_multiplier = 1;
 		LibretroOptions::Renderer renderer = LibretroOptions::Renderer::Vulkan;
+		LibretroOptions::AutomaticSetting texture_inside_rt = LibretroOptions::AutomaticSetting::Automatic;
 	};
 	LoadedOptions s_loaded_options;
 	unsigned s_applied_volume = LibretroOptions::DEFAULT_VOLUME;
@@ -393,8 +394,8 @@ static void ApplyCoreSettings(const std::string& bios_name)
 	s_settings.SetUIntValue("SPU2/Output", "FastForwardVolume", s_applied_volume);
 
 	// Automatic keeps the emulator's hardware-dependent default from SetDefaultSettings.
-	if (s_loaded_options.mtvu != LibretroOptions::MtvuSetting::Automatic)
-		s_settings.SetBoolValue("EmuCore/Speedhacks", "vuThread", s_loaded_options.mtvu == LibretroOptions::MtvuSetting::Enabled);
+	if (s_loaded_options.mtvu != LibretroOptions::AutomaticSetting::Automatic)
+		s_settings.SetBoolValue("EmuCore/Speedhacks", "vuThread", s_loaded_options.mtvu == LibretroOptions::AutomaticSetting::Enabled);
 
 	// Input arrives through the libretro API, never from host devices.
 	for (const char* source : {"SDL", "DInput", "XInput", "RawInput"})
@@ -481,7 +482,7 @@ bool LibretroHost::PrepareContent(const char* content_path, VMBootParameters* bo
 
 	s_loaded_options = {LibretroOptions::GetBios(s_environment), LibretroOptions::GetRegionBypass(s_environment),
 		LibretroOptions::GetMtvu(s_environment), LibretroOptions::GetUpscaleMultiplier(s_environment),
-		LibretroOptions::GetRenderer(s_environment)};
+		LibretroOptions::GetRenderer(s_environment), LibretroOptions::GetTextureInsideRt(s_environment)};
 	s_applied_volume = LibretroOptions::GetVolume(s_environment);
 	s_reload_notice_shown = false;
 
@@ -570,7 +571,8 @@ void LibretroHost::CheckOptionChanges()
 		LibretroOptions::GetRegionBypass(s_environment) != s_loaded_options.region_bypass ||
 		LibretroOptions::GetMtvu(s_environment) != s_loaded_options.mtvu ||
 		LibretroOptions::GetUpscaleMultiplier(s_environment) != s_loaded_options.upscale_multiplier ||
-		LibretroOptions::GetRenderer(s_environment) != s_loaded_options.renderer;
+		LibretroOptions::GetRenderer(s_environment) != s_loaded_options.renderer ||
+		LibretroOptions::GetTextureInsideRt(s_environment) != s_loaded_options.texture_inside_rt;
 	if (reload_changed && !std::exchange(s_reload_notice_shown, true))
 	{
 		Console.WriteLn("Changed core options take effect when the content is loaded again");
@@ -585,6 +587,24 @@ void Host::CommitBaseSettingChanges()
 
 void Host::LoadSettings(SettingsInterface& si, std::unique_lock<std::mutex>& lock)
 {
+}
+
+void Host::OverrideCoreSettings(Pcsx2Config& config)
+{
+	// Manual hardware fixes suppress GameDB entries classified as user hardware fixes. Apply
+	// this choice after GameDB instead, so only this fix is overridden; Automatic keeps the
+	// default or the GameDB's value for the game.
+	switch (s_loaded_options.texture_inside_rt)
+	{
+		case LibretroOptions::AutomaticSetting::Automatic:
+			break;
+		case LibretroOptions::AutomaticSetting::Enabled:
+			config.GS.UserHacks_TextureInsideRt = GSTextureInRtMode::InsideTargets;
+			break;
+		case LibretroOptions::AutomaticSetting::Disabled:
+			config.GS.UserHacks_TextureInsideRt = GSTextureInRtMode::Disabled;
+			break;
+	}
 }
 
 void Host::CheckForSettingsChanges(const Pcsx2Config& old_config)

@@ -665,6 +665,7 @@ void VMManager::LoadSettings()
 		WarnAboutUnsafeSettings();
 		ApplyGameFixes();
 	}
+	Host::OverrideCoreSettings(EmuConfig);
 }
 
 void VMManager::ReloadInputSources()
@@ -857,6 +858,7 @@ void VMManager::ApplyCoreSettings()
 		LoadCoreSettings(*Host::GetSettingsInterface());
 		WarnAboutUnsafeSettings();
 		ApplyGameFixes();
+		Host::OverrideCoreSettings(EmuConfig);
 	}
 
 	CheckForConfigChanges(old_config);

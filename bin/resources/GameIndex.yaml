@@ -393,6 +393,7 @@ NM00054:
   input: drum
   gsHWFixes:
     alignSprite: 1
+    textureInsideRT: 1 # Fixes the colour table pass applied page by page.
 NM00056:
   name: Taiko Drum Master 13
   region: System256

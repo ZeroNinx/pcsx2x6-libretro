@@ -358,6 +358,11 @@ namespace Host
 	/// Called with the settings lock held, when system settings are being loaded (should load input sources, etc).
 	void LoadSettings(SettingsInterface& si, std::unique_lock<std::mutex>& lock);
 
+	/// Called with the settings lock held whenever the core settings have been loaded into
+	/// `config`, after user hardware fixes were masked and game fixes were applied. Lets the host
+	/// set options it controls itself without enabling manual hardware fixes.
+	void OverrideCoreSettings(Pcsx2Config& config);
+
 	/// Called after settings are updated.
 	void CheckForSettingsChanges(const Pcsx2Config& old_config);
 

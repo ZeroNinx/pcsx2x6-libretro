@@ -56,6 +56,7 @@ Options are available in English and Simplified Chinese. Close and reload conten
 | VU1 Thread (MTVU) | Automatic | Run VU1 on a separate CPU thread. |
 | Renderer | Vulkan | Select Vulkan or Direct3D 11. |
 | Internal Resolution | Native | Render at 1x to 4x native resolution. Higher values use more video memory. |
+| Texture Inside Render Target | Automatic | Sample textures inside earlier render targets on the GPU. Automatic uses the emulator's setting for the game; Enabled or Disabled overrides it. Enabling it can correct some graphics and avoid GPU readbacks, but can also change how a game looks. |
 | Volume | 100 | Set output volume from 0 to 200 percent. |
 
 ## Controls
@@ -90,7 +91,7 @@ Each press produces one hit; holding the button does not repeat it. Release and 
 
 The system directory must also be writable: BIOS companions stay beside the BIOS, shader caches use `<system>/pcsx2x6/cache/`, and play time is stored at `<system>/pcsx2x6/playtime.dat`. Keep the system and save directories separate.
 
-Manual, automatic and undo save-state operations are supported. A state requires the same core build, content and key settings, including BIOS, MTVU, renderer, internal resolution and patches.
+Manual, automatic and undo save-state operations are supported. A state requires the same core build, content and key settings, including BIOS, MTVU, renderer, internal resolution, Texture Inside Render Target and patches.
 
 Save states do not roll back dongle, save-card or BIOS companion files. If those files have changed, the old state is rejected. Use ordinary save states only; rewind, run-ahead and netplay are not supported.
 

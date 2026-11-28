@@ -18,6 +18,7 @@ namespace LibretroOptions
 	inline constexpr const char* VOLUME_KEY = "pcsx2x6_volume";
 	inline constexpr const char* MTVU_KEY = "pcsx2x6_mtvu";
 	inline constexpr const char* UPSCALE_KEY = "pcsx2x6_upscale";
+	inline constexpr const char* TEXTURE_INSIDE_RT_KEY = "pcsx2x6_texture_inside_rt";
 	inline constexpr const char* RENDERER_KEY = "pcsx2x6_renderer";
 
 	/// Output volume in percent when the option is unavailable.
@@ -33,7 +34,8 @@ namespace LibretroOptions
 		D3D11,
 	};
 
-	enum class MtvuSetting
+	/// An option that leaves the choice to the emulator unless the player sets one.
+	enum class AutomaticSetting
 	{
 		Automatic,
 		Enabled,
@@ -49,8 +51,9 @@ namespace LibretroOptions
 	std::string GetBios(retro_environment_t environment);
 	bool GetRegionBypass(retro_environment_t environment);
 	unsigned GetVolume(retro_environment_t environment);
-	MtvuSetting GetMtvu(retro_environment_t environment);
+	AutomaticSetting GetMtvu(retro_environment_t environment);
 	unsigned GetUpscaleMultiplier(retro_environment_t environment);
+	AutomaticSetting GetTextureInsideRt(retro_environment_t environment);
 	Renderer GetRenderer(retro_environment_t environment);
 
 	/// Text in the frontend's language for a reload-required change made while content runs.

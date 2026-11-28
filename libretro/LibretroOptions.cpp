@@ -37,7 +37,7 @@ namespace
 	constexpr std::array<CategoryText, 3> CATEGORIES = {{
 		{CATEGORY_SYSTEM, {"System", "系统"},
 			{"BIOS image, compatibility patches and emulation threads.", "BIOS 镜像、兼容性补丁与模拟线程。"}},
-		{CATEGORY_VIDEO, {"Video", "视频"}, {"Renderer and internal resolution.", "渲染器与内部分辨率。"}},
+		{CATEGORY_VIDEO, {"Video", "视频"}, {"Renderer, internal resolution and texture handling.", "渲染器、内部分辨率与纹理处理。"}},
 		{CATEGORY_AUDIO, {"Audio", "音频"}, {"Output volume.", "输出音量。"}},
 	}};
 
@@ -56,6 +56,11 @@ namespace
 		{"disabled", {"Disabled", "关闭"}},
 	}};
 
+	constexpr Text TEXTURE_INSIDE_RT_DESC = {"Texture Inside Render Target", "渲染目标内纹理"};
+	constexpr Text TEXTURE_INSIDE_RT_INFO = {
+		"Samples textures that lie inside an earlier render target directly from that target on the GPU, instead of the hardware renderer's default handling. Automatic uses the emulator's setting for the game. Enabled can correct some graphics and avoid GPU readbacks, but can also change how a game looks. Close and reload content after changing this option.",
+		"直接在 GPU 上从先前的渲染目标中采样位于其内部的纹理，替代硬件渲染器的默认处理。“自动”使用模拟器对该游戏的设定。“开启”可能修正部分画面并减少 GPU 回读，也可能改变游戏的显示效果。修改后需关闭并重新加载内容。"};
+
 	constexpr Text VOLUME_DESC = {"Volume", "音量"};
 	constexpr Text VOLUME_INFO = {
 		"Output volume in percent. Applies immediately.",
@@ -65,7 +70,7 @@ namespace
 	constexpr Text MTVU_INFO = {
 		"Runs the VU1 vector unit on its own thread. Automatic leaves the choice to the emulator, which enables it on processors with at least three cores. Close and reload content after changing this option.",
 		"在单独的线程上运行 VU1 向量单元。“自动”由模拟器决定，处理器不少于三个核心时开启。修改后需关闭并重新加载内容。"};
-	constexpr std::array<ValueText, 3> MTVU_VALUES = {{
+	constexpr std::array<ValueText, 3> AUTOMATIC_ENABLED_DISABLED = {{
 		{"auto", {"Automatic", "自动"}},
 		{"enabled", {"Enabled", "开启"}},
 		{"disabled", {"Disabled", "关闭"}},
@@ -99,7 +104,7 @@ namespace
 	constexpr unsigned VOLUME_STEP = 10;
 	constexpr unsigned VOLUME_MAX = 200;
 	constexpr size_t VOLUME_VALUE_COUNT = VOLUME_MAX / VOLUME_STEP + 1;
-	constexpr size_t OPTION_COUNT = 6;
+	constexpr size_t OPTION_COUNT = 7;
 
 	enum class Language
 	{
@@ -163,7 +168,7 @@ namespace
 		mtvu.info = Pick(MTVU_INFO, language);
 		mtvu.category_key = CATEGORY_SYSTEM;
 		mtvu.default_value = "auto";
-		SetValues(mtvu.values, MTVU_VALUES.data(), MTVU_VALUES.size(), language);
+		SetValues(mtvu.values, AUTOMATIC_ENABLED_DISABLED.data(), AUTOMATIC_ENABLED_DISABLED.size(), language);
 
 		retro_core_option_v2_definition& renderer = definitions[3];
 		renderer.key = LibretroOptions::RENDERER_KEY;
@@ -181,7 +186,15 @@ namespace
 		upscale.default_value = UPSCALE_VALUES[0].value;
 		SetValues(upscale.values, UPSCALE_VALUES.data(), UPSCALE_VALUES.size(), language);
 
-		retro_core_option_v2_definition& volume = definitions[5];
+		retro_core_option_v2_definition& texture_inside_rt = definitions[5];
+		texture_inside_rt.key = LibretroOptions::TEXTURE_INSIDE_RT_KEY;
+		texture_inside_rt.desc = Pick(TEXTURE_INSIDE_RT_DESC, language);
+		texture_inside_rt.info = Pick(TEXTURE_INSIDE_RT_INFO, language);
+		texture_inside_rt.category_key = CATEGORY_VIDEO;
+		texture_inside_rt.default_value = "auto";
+		SetValues(texture_inside_rt.values, AUTOMATIC_ENABLED_DISABLED.data(), AUTOMATIC_ENABLED_DISABLED.size(), language);
+
+		retro_core_option_v2_definition& volume = definitions[6];
 		volume.key = LibretroOptions::VOLUME_KEY;
 		volume.desc = Pick(VOLUME_DESC, language);
 		volume.info = Pick(VOLUME_INFO, language);
@@ -312,14 +325,20 @@ unsigned LibretroOptions::GetVolume(retro_environment_t environment)
 	return DEFAULT_VOLUME;
 }
 
-LibretroOptions::MtvuSetting LibretroOptions::GetMtvu(retro_environment_t environment)
+// Only the offered stored values are accepted; anything else is Automatic.
+static LibretroOptions::AutomaticSetting GetAutomaticSetting(retro_environment_t environment, const char* key)
 {
-	const char* value = GetValue(environment, MTVU_KEY);
+	const char* value = GetValue(environment, key);
 	if (value && std::strcmp(value, "enabled") == 0)
-		return MtvuSetting::Enabled;
+		return LibretroOptions::AutomaticSetting::Enabled;
 	if (value && std::strcmp(value, "disabled") == 0)
-		return MtvuSetting::Disabled;
-	return MtvuSetting::Automatic;
+		return LibretroOptions::AutomaticSetting::Disabled;
+	return LibretroOptions::AutomaticSetting::Automatic;
+}
+
+LibretroOptions::AutomaticSetting LibretroOptions::GetMtvu(retro_environment_t environment)
+{
+	return GetAutomaticSetting(environment, MTVU_KEY);
 }
 
 LibretroOptions::Renderer LibretroOptions::GetRenderer(retro_environment_t environment)
@@ -348,6 +367,11 @@ unsigned LibretroOptions::GetUpscaleMultiplier(retro_environment_t environment)
 		}
 	}
 	return 1;
+}
+
+LibretroOptions::AutomaticSetting LibretroOptions::GetTextureInsideRt(retro_environment_t environment)
+{
+	return GetAutomaticSetting(environment, TEXTURE_INSIDE_RT_KEY);
 }
 
 const char* LibretroOptions::GetReloadNotice(retro_environment_t environment)

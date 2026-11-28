@@ -22,7 +22,7 @@ The Windows source dependency `3rdparty/winpixeventruntime/` includes upstream-v
 
 ## Emulation changes
 
-The first ten changes make the emulator safe to load, restart, and unload inside a frontend process, protect saved data, or make startup failures actionable, and are candidates for upstream contribution. The others serve this project: audio/video output hooks, frontend-selected storage locations, selective directory creation, the single-library build, in-memory save states, process-termination handling and the D3D11 adapter selection.
+The first ten changes make the emulator safe to load, restart, and unload inside a frontend process, protect saved data, or make startup failures actionable, and are candidates for upstream contribution. The others serve this project: audio/video output hooks, frontend-selected storage locations, selective directory creation, the single-library build, in-memory save states, process-termination handling, the D3D11 adapter selection and host setting overrides.
 
 | Change | Files |
 | --- | --- |
@@ -51,6 +51,7 @@ The first ten changes make the emulator safe to load, restart, and unload inside
 | A state loaded with MTVU enabled restores VU1 memory and registers first and rebuilds the VU1 thread afterwards, applying the saved thread counters | `pcsx2/MTVU.h`, `pcsx2/MTVU.cpp` |
 | A restore that fails after it started changing the VM marks persistent data untrusted, so SRAM and BIOS NVRAM are not written back for that session; a complete restore clears the mark | `pcsx2/VMManager.h`, `pcsx2/VMManager.cpp` |
 | The GS thread handle can be released while the process terminates, after the system ended the thread, so the static thread object is destroyed without reporting an unjoined thread; normal shutdown still joins it | `pcsx2/MTGS.h`, `pcsx2/MTGS.cpp` |
+| The host can override core settings after user hardware fixes are masked and game fixes are applied, on every load of the core settings; the core uses it for its Texture Inside Render Target option without enabling manual hardware fixes | `pcsx2/VMManager.h`, `pcsx2/VMManager.cpp` |
 
 ## Version identity
 

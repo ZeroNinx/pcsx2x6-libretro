@@ -39,6 +39,12 @@ Some games need the [PCSX2x6 patches archive](https://github.com/PS2Homebrew-arc
 
 Keep the runtime resources supplied with the core, including its game database, shaders and fonts.
 
+## Optional game patches
+
+The repository stores optional patches under `patches/<GameID>/<patch-name>/`, with a PNACH file and `PATCH.md` instructions for each patch. Copy only the selected PNACH file directly into `<system>/pcsx2x6/patches/`, then reload content. Matching patches are enabled automatically; remove the file and reload to disable one.
+
+- [NM00054: Disable gamma processing](../patches/NM00054/no-gamma/PATCH.md) changes brightness and reduces rendering work.
+
 ## Load a game
 
 Open an existing PCSX2x6 `.acgame` manifest and select this core. The ELF and media paths in the manifest must point to your game files.

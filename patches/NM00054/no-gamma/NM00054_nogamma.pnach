@@ -1,0 +1,24 @@
+[NM00054 Disable Gamma DMA Experiment]
+comment=Local experiment; skips page operations, keeps palette upload and trailing restore.
+patch=1,EE,E00A0088,extended,006BE2F0
+patch=1,EE,E0092000,extended,006BE2F2
+patch=1,EE,E008F410,extended,006BE2F4
+patch=1,EE,E007006B,extended,006BE2F6
+patch=1,EE,E0060088,extended,006BE2FC
+patch=1,EE,E0055100,extended,006BE2FE
+patch=1,EE,E004000A,extended,006CDE80
+patch=1,EE,E0033000,extended,006CDE82
+patch=1,EE,E0020000,extended,006CDE90
+patch=1,EE,E0016000,extended,006CDE92
+patch=1,EE,006BE2F4,word,006CDE80
+patch=1,EE,E00A0088,extended,006BEB80
+patch=1,EE,E0092000,extended,006BEB82
+patch=1,EE,E008DEA0,extended,006BEB84
+patch=1,EE,E007006C,extended,006BEB86
+patch=1,EE,E0060088,extended,006BEB8C
+patch=1,EE,E0055100,extended,006BEB8E
+patch=1,EE,E004000A,extended,006DC910
+patch=1,EE,E0033000,extended,006DC912
+patch=1,EE,E0020000,extended,006DC920
+patch=1,EE,E0016000,extended,006DC922
+patch=1,EE,006BEB84,word,006DC910

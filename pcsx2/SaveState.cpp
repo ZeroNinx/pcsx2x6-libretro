@@ -4,6 +4,7 @@
 #include "Achievements.h"
 #include "BuildVersion.h"
 #include "CDVD/CDVD.h"
+#include "CDVD/Ps1CD.h"
 #include "COP0.h"
 #include "DEV9/ACSTATE.h"
 #include "Gif_Unit.h"
@@ -2242,6 +2243,22 @@ bool SaveStateMemory::Validate(std::span<const std::span<const u8>> segments, Er
 	{
 		if (location == SaveStateFieldConstraint::Location::IpuCommand && !CheckIpuCommand(segments[0], offset, ee_hw, error))
 			return false;
+		if (location == SaveStateFieldConstraint::Location::Cdrom)
+		{
+			if (offset > segments[0].size() || sizeof(cdrStruct) > segments[0].size() - offset)
+			{
+				Error::SetString(error, "The state's CDROM block is truncated.");
+				return false;
+			}
+			cdrStruct serialized;
+			std::memcpy(&serialized, segments[0].data() + offset, sizeof(serialized));
+			if (!ValidateCDTransferState(serialized))
+			{
+				Error::SetStringFmt(error, "The state holds an invalid CDROM transfer window (offset {}, readed {}, remaining {}).",
+					reinterpret_cast<uptr>(serialized.pTransfer), serialized.Readed, serialized.TransferRemaining);
+				return false;
+			}
+		}
 	}
 	return true;
 }

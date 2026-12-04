@@ -135,6 +135,7 @@ static __fi void StartReading(u32 type)
 	cdr.StatP &= ~STATUS_ERROR;
 	cdr.FirstSector = 1;
 	cdr.Readed = 0xff;
+	cdr.TransferRemaining = 0;
 	//DevCon.Warning("ReadN/ReadS delay: %d", sectorSeekReadDelay);
 	AddIrqQueue(READ_ACK, sectorSeekReadDelay);
 	sectorSeekReadDelay = shortSectorSeekReadDelay;
@@ -581,6 +582,7 @@ void cdrReadInterrupt()
 	{
 		DevCon.Warning("CD err");
 		std::memset(cdr.Transfer, 0, sizeof(cdr.Transfer));
+		cdr.TransferRemaining = 0;
 		cdr.Stat = DiskError;
 		cdr.StatP |= STATUS_ERROR;
 		cdr.Result[0] = cdr.StatP;
@@ -607,6 +609,7 @@ void cdrReadInterrupt()
 	}
 
 	cdr.Readed = 0;
+	cdr.TransferRemaining = 0;
 
 	if ((cdr.Transfer[4 + 2] & 0x80) && (cdr.Mode & 0x2))
 	{ // EOF
@@ -957,13 +960,14 @@ u8 cdrRead2(void)
 {
 	u8 ret;
 
-	if (cdr.Readed == 0)
+	if (cdr.Readed == 0 || cdr.TransferRemaining == 0)
 	{
 		ret = 0;
 	}
 	else
 	{
 		ret = *cdr.pTransfer++;
+		cdr.TransferRemaining--;
 	}
 
 	CDVD_LOG("CD2 Read: %x", ret);
@@ -1043,11 +1047,16 @@ void cdrWrite3(u8 rt)
 
 		switch (cdr.Mode & 0x30)
 		{
-			case 0x10:
 			case 0x00:
 				cdr.pTransfer += 12;
+				cdr.TransferRemaining = 2048;
+				break;
+			case 0x10:
+				cdr.pTransfer += 12;
+				cdr.TransferRemaining = 2328;
 				break;
 			default:
+				cdr.TransferRemaining = 2340;
 				break;
 		}
 	}
@@ -1069,10 +1078,15 @@ void psxDma3(u32 madr, u32 bcr, u32 chcr)
 				break;
 			}
 
-			cdsize = (bcr & 0xffff) * 4;
-			memcpy(iopPhysMem(madr), cdr.pTransfer, cdsize);
-			psxCpu->Clear(madr, cdsize / 4);
-			cdr.pTransfer += cdsize;
+			cdsize = std::min((bcr & 0xffff) * 4, cdr.TransferRemaining);
+			if (cdsize != 0)
+			{
+				memcpy(iopPhysMem(madr), cdr.pTransfer, cdsize);
+				// Clear every instruction word touched by the copy, including unaligned tails.
+				psxCpu->Clear(madr & ~3u, ((madr & 3u) + cdsize + 3) / 4);
+				cdr.pTransfer += cdsize;
+				cdr.TransferRemaining -= cdsize;
+			}
 
 			break;
 		case 0x41000200:
@@ -1103,6 +1117,29 @@ void cdrReset()
 	cdReadTime = (PSXCLK / 1757) * BIAS;
 }
 
+bool ValidateCDTransferState(const cdrStruct& state)
+{
+	constexpr uptr no_transfer = sizeof(cdrStruct::Transfer) + 1;
+	const uptr offset = reinterpret_cast<uptr>(state.pTransfer);
+	if (offset > no_transfer)
+		return false;
+	if (state.Readed != 0 && state.Readed != 1 && state.Readed != 0xff)
+		return false;
+	if (state.Readed != 1 && state.TransferRemaining != 0)
+		return false;
+	if (offset == no_transfer)
+		return state.TransferRemaining == 0;
+	if (state.TransferRemaining > sizeof(state.Transfer) - offset)
+		return false;
+	if (state.TransferRemaining == 0)
+		return true;
+
+	const uptr end = offset + state.TransferRemaining;
+	if (end == 2060)
+		return offset >= 12;
+	return end == 2340;
+}
+
 bool SaveStateBase::cdrFreeze()
 {
 	if (!FreezeTag("cdrom"))
@@ -1114,36 +1151,56 @@ bool SaveStateBase::cdrFreeze()
 	NoteRange(cdr, cdr.ResultC, 0, 8);
 	NoteRange(FieldOf(cdr, cdr.ResultP), -8, 0, FieldOf(cdr, cdr.ResultC, -1));
 
-	if (!m_in_memory_state)
-	{
-		Freeze(cdr);
-		return IsOkay();
-	}
-
-	// An in-memory state holds the transfer pointer as its offset within the transfer buffer,
-	// one past the end for none.
 	constexpr uptr no_transfer = sizeof(cdr.Transfer) + 1;
-	u8* const transfer = cdr.pTransfer;
+	// Record the complete serialized block so validation can locate it after variable-length fields.
+	NoteLocation(SaveStateFieldConstraint::Location::Cdrom,
+		{static_cast<u32>(GetCurrentPos()), static_cast<u32>(sizeof(cdrStruct)), 0, 1});
+
+	cdrStruct serialized;
 	if (IsSaving())
 	{
-		const bool within = transfer >= cdr.Transfer && transfer <= cdr.Transfer + sizeof(cdr.Transfer);
-		cdr.pTransfer = reinterpret_cast<u8*>(within ? static_cast<uptr>(transfer - cdr.Transfer) : no_transfer);
-		NoteRange(FieldOf(cdr, cdr.pTransfer), 0, no_transfer);
-	}
-	Freeze(cdr);
-	if (IsSaving())
-	{
-		cdr.pTransfer = transfer;
+		serialized = cdr;
+		const u8* const transfer = cdr.pTransfer;
+		const bool within = transfer && transfer >= cdr.Transfer && transfer <= cdr.Transfer + sizeof(cdr.Transfer);
+		serialized.pTransfer = reinterpret_cast<u8*>(within ? static_cast<uptr>(transfer - cdr.Transfer) : no_transfer);
+		NoteRange(FieldOf(serialized, serialized.pTransfer), 0, no_transfer);
 	}
 	else
 	{
-		const uptr offset = reinterpret_cast<uptr>(cdr.pTransfer);
-		cdr.pTransfer = (offset < no_transfer) ? cdr.Transfer + offset : nullptr;
+		if (GetRemaining() < sizeof(serialized))
+		{
+			Console.Error("cdrom: the state is truncated before the cdr block");
+			m_error = true;
+			return false;
+		}
+		// Copy from the bounded input into an aligned object before inspecting the serialized offset.
+		std::memcpy(&serialized, GetBlockPtr(), sizeof(serialized));
+	}
+
+	if (!ValidateCDTransferState(serialized))
+	{
+		Console.ErrorFmt("cdrom: invalid transfer window (offset {}, readed {}, remaining {})",
+			reinterpret_cast<uptr>(serialized.pTransfer), serialized.Readed, serialized.TransferRemaining);
+		m_error = true;
+		return false;
+	}
+
+	Freeze(serialized);
+	if (!IsOkay())
+		return false;
+
+	if (IsLoading())
+	{
+		const uptr offset = reinterpret_cast<uptr>(serialized.pTransfer);
 		if (offset > no_transfer)
 		{
-			Console.Error("cdrom: the state holds a transfer offset of %zu", static_cast<size_t>(offset));
+			Console.ErrorFmt("cdrom: the state holds a transfer offset of {}", static_cast<size_t>(offset));
 			m_error = true;
+			return false;
 		}
+		serialized.pTransfer = (offset < no_transfer) ? cdr.Transfer + offset : nullptr;
+		// Commit only after the complete block and its window have passed validation.
+		cdr = serialized;
 	}
 	return IsOkay();
 }

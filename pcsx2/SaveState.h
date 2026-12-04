@@ -29,7 +29,7 @@ enum class FreezeAction
 // [SAVEVERSION+]
 // This informs the auto updater that the users savestates will be invalidated.
 
-static const u32 g_SaveVersion = (0x9A59 << 16) | 0x0000;
+static const u32 g_SaveVersion = (0x9A5B << 16) | 0x0000;
 
 
 // the freezing data between submodules and core
@@ -108,6 +108,7 @@ struct SaveStateFieldConstraint
 	{
 		None,
 		IpuCommand, // tIPU_cmd::current
+		Cdrom, // a complete cdrStruct serialized block
 	};
 
 	Kind kind;

@@ -69,10 +69,15 @@ struct cdrStruct
 	u8 Irq;
 	u32 eCycle;
 
-	char Unused[4087];
+	u32 TransferRemaining;
+	char Unused[4083];
 };
 
 extern cdrStruct cdr;
+
+// Checks the serialized transfer-window representation: pTransfer is an offset within Transfer,
+// with sizeof(Transfer) + 1 as the no-pointer sentinel. Does not inspect the current Mode.
+bool ValidateCDTransferState(const cdrStruct& state);
 
 void cdrReset();
 void cdrInterrupt();

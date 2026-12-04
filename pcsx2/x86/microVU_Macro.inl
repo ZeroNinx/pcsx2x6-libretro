@@ -345,7 +345,10 @@ static void COP2_Interlock(bool mBitSync)
 				// when we use lazy COP2 sync, otherwise. The micro resumption getting deferred an extra
 				// EE block is apparently enough to cause issues.
 				if (EmuConfig.Gamefixes.VUSyncHack || EmuConfig.Gamefixes.FullVU0SyncHack)
-					xSUB(rax, ptr64[&VU0.nextBlockCycles]);
+				{
+					xMOVSX(xRegister64(arg1reg), ptr32[&VU0.nextBlockCycles]);
+					xSUB(rax, arg1reg);
+				}
 				xCMP(rax, 4);
 				xForwardJL32 skip;
 				xLoadFarAddr(arg1reg, CpuVU0);
@@ -374,7 +377,10 @@ static void mVUSyncVU0()
 	xForwardJZ32 skipvuidle;
 	xSUB(rax, ptr64[&VU0.cycle]);
 	if (EmuConfig.Gamefixes.VUSyncHack || EmuConfig.Gamefixes.FullVU0SyncHack)
-		xSUB(rax, ptr64[&VU0.nextBlockCycles]);
+	{
+		xMOVSX(xRegister64(arg1reg), ptr32[&VU0.nextBlockCycles]);
+		xSUB(rax, arg1reg);
+	}
 	xCMP(rax, 4);
 	xForwardJL32 skip;
 	xLoadFarAddr(arg1reg, CpuVU0);

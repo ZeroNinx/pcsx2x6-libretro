@@ -460,7 +460,6 @@ void GSLocalMemoryFunctions::WriteImage(GSLocalMemory& mem, int& tx, int& ty, co
 	const int ra = r & ~(bsx - 1);
 	// Round up to the nearest byte (NFL 2K5 does r = 1, l = 0 bpp =4, causing divide by zero)
 	const int srcpitch = (((r - l) * trbpp) + 7) >> 3;
-	int h = len / srcpitch;
 
 	// Slow path for odd width 4bpp. Absolute continuation coordinates must not enter
 	// the generic row-table path, since DSAX+RRW can exceed the table size.
@@ -511,6 +510,8 @@ void GSLocalMemoryFunctions::WriteImage(GSLocalMemory& mem, int& tx, int& ty, co
 		len -= n;
 	}
 
+	// Compute full rows after the prefix has consumed its part of this input packet.
+	int h = len / srcpitch;
 	if (ra - la >= bsx && h > 0) // "transfer width" >= "block width" && there is at least one full row
 	{
 		const u8* s = &src[-l * trbpp >> 3];

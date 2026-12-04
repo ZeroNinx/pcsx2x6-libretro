@@ -6873,8 +6873,10 @@ bool GSState::ValidateFreezeData(std::span<const u8> data, Error* error)
 	const size_t end_offset = data.size() - tail - sizeof(GSTransferBuffer::write) - sizeof(GSTransferBuffer::end);
 	const size_t start_offset = end_offset - sizeof(GSTransferBuffer::start);
 	const size_t total_offset = start_offset - sizeof(GSTransferBuffer::total);
-	const size_t h_offset = total_offset - sizeof(GSTransferBuffer::rect) - sizeof(GSTransferBuffer::m_reg) -
-							sizeof(GSTransferBuffer::m_pos) - sizeof(GSTransferBuffer::m_blit) - sizeof(GSTransferBuffer::h);
+	const size_t reg_offset = total_offset - sizeof(GSTransferBuffer::rect) - sizeof(GSTransferBuffer::m_reg);
+	const size_t pos_offset = reg_offset - sizeof(GSTransferBuffer::m_pos);
+	const size_t blit_offset = pos_offset - sizeof(GSTransferBuffer::m_blit);
+	const size_t h_offset = blit_offset - sizeof(GSTransferBuffer::h);
 	const size_t w_offset = h_offset - sizeof(GSTransferBuffer::w);
 	const size_t x_offset = w_offset - sizeof(GSTransferBuffer::y) - sizeof(GSTransferBuffer::x);
 	const auto read = [&data](size_t offset) {
@@ -6884,6 +6886,14 @@ bool GSState::ValidateFreezeData(std::span<const u8> data, Error* error)
 	};
 	const int total = read(total_offset), start = read(start_offset), end = read(end_offset);
 	const int x = read(x_offset), w = read(w_offset), h = read(h_offset);
+	GIFRegBITBLTBUF blit;
+	GIFRegTRXPOS pos;
+	GIFRegTRXREG reg;
+	bool write;
+	std::memcpy(&blit, data.data() + blit_offset, sizeof(blit));
+	std::memcpy(&pos, data.data() + pos_offset, sizeof(pos));
+	std::memcpy(&reg, data.data() + reg_offset, sizeof(reg));
+	std::memcpy(&write, data.data() + data.size() - tail - sizeof(write), sizeof(write));
 
 	// A write transfer fills the buffer up to end and flushes it from start; a finished read
 	// leaves start at total. Both lie within the transfer buffer.
@@ -6892,9 +6902,17 @@ bool GSState::ValidateFreezeData(std::span<const u8> data, Error* error)
 		Error::SetString(error, "The GS state holds transfer offsets outside the transfer buffer.");
 		return false;
 	}
-	// The transfer position and size are 12-bit GS coordinates; the position indexes the pixel
-	// row offset table.
-	if (x < 0 || x > 4095 || w < 0 || w > 4095 || h < 0 || h > 4095)
+	// Most transfer positions index a 4096-entry pixel row table and must remain 12-bit.
+	// Odd-width PSMT4 writes instead retain the absolute next-pixel position within the
+	// original row, because their dedicated continuation path never uses that table.
+	bool valid_x = x >= 0 && x <= 4095;
+	if (write && blit.DPSM == PSMT4 && (reg.RRW & 1))
+	{
+		const int row_start = static_cast<int>(pos.DSAX);
+		const int row_end = row_start + static_cast<int>(reg.RRW);
+		valid_x = x >= row_start && x < row_end;
+	}
+	if (!valid_x || w < 0 || w > 4095 || h < 0 || h > 4095)
 	{
 		Error::SetString(error, "The GS state holds a transfer outside the GS coordinate range.");
 		return false;

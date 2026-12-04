@@ -71,3 +71,7 @@ These are selected backports, not a full update to either upstream project. Loca
 | [PCSX2 `29ea20f06`](https://github.com/PCSX2/pcsx2/commit/29ea20f06e17ebf6ce8e1acd90504ff79cff285c) | EE LWR merge width | Use the correct operation width when merging a partial load. |
 | [PCSX2 `d9dcb0abd`](https://github.com/PCSX2/pcsx2/commit/d9dcb0abd7375b3cd592a26af59f9f0fb700cfaa), [PCSX2 `969c3b54b`](https://github.com/PCSX2/pcsx2/commit/969c3b54b8af2a8e629a04e33ad2b6a09f2b2958) | EE recompiler RAM copy | Backport the combined byte-indexing fix, including its follow-up; retain arcade ExposedRam sizing. |
 | [PCSX2 `f0c84e938`](https://github.com/PCSX2/pcsx2/commit/f0c84e93813ae3d5e9eefd0ac9edf1bbd86e315f) | IOP branch target writeback | Allocate and identify the IOP PC writeback type for JR/JALR. |
+| [PCSX2 `4102a0bd2`](https://github.com/PCSX2/pcsx2/commit/4102a0bd2c6a7b7d64fe4031d65e5b08aedac2c2) | VU fast block matching | Correct the non-exact block match mask. |
+| [PCSX2 `d20a95c38`](https://github.com/PCSX2/pcsx2/commit/d20a95c389d3387e84de4e2aef6a5313abe6dc02) | VU FBRST ordering | Write FBRST before the VU reset calls. |
+| [PCSX2 `82cac38b2`](https://github.com/PCSX2/pcsx2/commit/82cac38b2af19d593dedfd9ddaa63448e7ec493c) | COP0 Count write width | Update the 32-bit Count field without a 64-bit memory write. |
+| [PCSX2 `62a79afff`](https://github.com/PCSX2/pcsx2/commit/62a79afff984dcf919fbb5ba8bdb5679d181ca57) | VU XGKICK cycle width | Use matching 64-bit cycle arithmetic and storage. |

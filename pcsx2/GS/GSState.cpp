@@ -7038,6 +7038,20 @@ GSVector2i GSState::GSPCRTCRegs::NearestToZeroOffset()
 
 void GSState::GSPCRTCRegs::SetVideoMode(GSVideoMode videoModeIn)
 {
+	if (videoModeIn == GSVideoMode::Unknown)
+	{
+		// Unknown maps to -1 below. Keep every offset/divider lookup within its table by
+		// using the NTSC defaults as a deterministic fallback for reserved/undetectable modes.
+		static bool warned = false;
+		if (!warned)
+		{
+			Console.Warning("GS: Unknown video mode; using NTSC display parameters as a safe fallback.");
+			warned = true;
+		}
+		videomode = 0;
+		return;
+	}
+
 	videomode = static_cast<int>(videoModeIn) - 1;
 }
 

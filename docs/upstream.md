@@ -68,3 +68,6 @@ These are selected backports, not a full update to either upstream project. Loca
 | [PCSX2 `cddc48935`](https://github.com/PCSX2/pcsx2/commit/cddc48935ccdc8bfe37443707fd9052d203fbe95) | VIF mask table addressing | Use the correct unpack mask table base. |
 | [PCSX2 `e1bbcfc41`](https://github.com/PCSX2/pcsx2/commit/e1bbcfc4143c08351fd34e1dad2daa31f538df4b) | MTVU VIF unpack length | Convert the VIF unpack length to bytes for the VU thread copy. |
 | [PCSX2 `a886f8efd`](https://github.com/PCSX2/pcsx2/commit/a886f8efdf2e895f305fbdaca8ec373cf77854be) | VIF staging capacity | Bound runtime UNPACK staging writes; retain the existing state-load validation. |
+| [PCSX2 `29ea20f06`](https://github.com/PCSX2/pcsx2/commit/29ea20f06e17ebf6ce8e1acd90504ff79cff285c) | EE LWR merge width | Use the correct operation width when merging a partial load. |
+| [PCSX2 `d9dcb0abd`](https://github.com/PCSX2/pcsx2/commit/d9dcb0abd7375b3cd592a26af59f9f0fb700cfaa), [PCSX2 `969c3b54b`](https://github.com/PCSX2/pcsx2/commit/969c3b54b8af2a8e629a04e33ad2b6a09f2b2958) | EE recompiler RAM copy | Backport the combined byte-indexing fix, including its follow-up; retain arcade ExposedRam sizing. |
+| [PCSX2 `f0c84e938`](https://github.com/PCSX2/pcsx2/commit/f0c84e93813ae3d5e9eefd0ac9edf1bbd86e315f) | IOP branch target writeback | Allocate and identify the IOP PC writeback type for JR/JALR. |

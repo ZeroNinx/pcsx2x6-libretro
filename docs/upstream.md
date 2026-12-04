@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | [PCSX2x6](https://github.com/PS2Homebrew-arcade/pcsx2x6) | `583f0e90907d69bb2db670f570d0865260fcc71b` | Selected source snapshot; upstream Git history is not merged |
 
-Retained resource and third-party source files match this revision. Emulation source matches it except for the project changes listed below. Project build configuration is adapted for the libretro integration. Source paths are preserved for upstream comparisons.
+The retained source was imported at this revision. Build configuration is adapted for libretro; emulation and resource differences are documented below. Source paths are preserved for upstream comparisons.
 
 ## Build differences
 
@@ -22,7 +22,7 @@ The Windows source dependency `3rdparty/winpixeventruntime/` includes upstream-v
 
 ## Emulation changes
 
-The first ten changes make the emulator safe to load, restart, and unload inside a frontend process, protect saved data, or make startup failures actionable, and are candidates for upstream contribution. The others serve this project: audio/video output hooks, frontend-selected storage locations, selective directory creation, the single-library build, in-memory save states, process-termination handling, the D3D11 adapter selection and host setting overrides.
+The changes below cover core lifecycle, persistence, and libretro integration. Selected fixes from other upstream projects are listed separately with their sources.
 
 | Change | Files |
 | --- | --- |
@@ -57,8 +57,14 @@ The first ten changes make the emulator safe to load, restart, and unload inside
 
 The core must report both this project's build revision and the PCSX2x6 base revision above. Upstream CMake version detection alone reports the project checkout's revision.
 
+
 ## Additional upstream changes
+
+These are selected backports, not a full update to either upstream project. Local adaptations are identified below.
 
 | Source | Change | Purpose |
 | --- | --- | --- |
 | [PCSX2 `24eea4392`](https://github.com/PCSX2/pcsx2/commit/24eea4392) | The D3D11 device initializes its null texture pointer and clears it after deletion | Early device-creation failure does not delete an uninitialized pointer during cleanup |
+| [PCSX2 `cddc48935`](https://github.com/PCSX2/pcsx2/commit/cddc48935ccdc8bfe37443707fd9052d203fbe95) | VIF mask table addressing | Use the correct unpack mask table base. |
+| [PCSX2 `e1bbcfc41`](https://github.com/PCSX2/pcsx2/commit/e1bbcfc4143c08351fd34e1dad2daa31f538df4b) | MTVU VIF unpack length | Convert the VIF unpack length to bytes for the VU thread copy. |
+| [PCSX2 `a886f8efd`](https://github.com/PCSX2/pcsx2/commit/a886f8efdf2e895f305fbdaca8ec373cf77854be) | VIF staging capacity | Bound runtime UNPACK staging writes; retain the existing state-load validation. |

@@ -75,3 +75,6 @@ These are selected backports, not a full update to either upstream project. Loca
 | [PCSX2 `d20a95c38`](https://github.com/PCSX2/pcsx2/commit/d20a95c389d3387e84de4e2aef6a5313abe6dc02) | VU FBRST ordering | Write FBRST before the VU reset calls. |
 | [PCSX2 `82cac38b2`](https://github.com/PCSX2/pcsx2/commit/82cac38b2af19d593dedfd9ddaa63448e7ec493c) | COP0 Count write width | Update the 32-bit Count field without a 64-bit memory write. |
 | [PCSX2 `62a79afff`](https://github.com/PCSX2/pcsx2/commit/62a79afff984dcf919fbb5ba8bdb5679d181ca57) | VU XGKICK cycle width | Use matching 64-bit cycle arithmetic and storage. |
+| [PCSX2 `645a37ad5`](https://github.com/PCSX2/pcsx2/commit/645a37ad586905df134a434f3b9fbd44a66baebd) | Vulkan device cleanup | Guard device-owned cleanup when no device was created. |
+| [PCSX2 `904a0942f`](https://github.com/PCSX2/pcsx2/commit/904a0942f059544ff208d63b7d8d875e0ea4df5b) | D3D11 cached view cleanup | Release cached render-target and depth-stencil views during destruction. |
+| [PCSX2 `785675708`](https://github.com/PCSX2/pcsx2/commit/78567570875dd55fcc05b0f03992a5199313c058) | Audio parameter comparison | Compare fields instead of object padding, avoiding unnecessary output stream recreation. |

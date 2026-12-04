@@ -6921,7 +6921,11 @@ GSTextureCache::Source* GSTextureCache::CreateMergedSource(GIFRegTEX0 TEX0, GIFR
 	m_source_memory_usage += dtex->GetMemUsage();
 
 	// Sort rect list by the texture, we want to batch as many as possible together.
-	g_gs_device->SortMultiStretchRects(copy_queue, copy_count);
+	// With preloaded pages, preserve the order: a preload writes the whole page before target copies
+	// overwrite their valid subregions. Without preloading, pages_done permits at most one entry per
+	// page, so destination rectangles do not overlap and grouping is safe.
+	if (!lmtex)
+		g_gs_device->SortMultiStretchRects(copy_queue, copy_count);
 	g_gs_device->DrawMultiStretchRects(copy_queue, copy_count, dtex);
 
 	if (lmtex)

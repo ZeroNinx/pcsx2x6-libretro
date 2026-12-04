@@ -478,17 +478,35 @@ void GSLocalMemoryFunctions::WriteImage(GSLocalMemory& mem, int& tx, int& ty, co
 	// GT3 demo, Jak 2 Japanese subtitles, and the BG Dark Alliance minimap do this.
 	if (trbpp == 4 && (TRXREG.RRW & 0x1))
 	{
+		if (len <= 0)
+			return;
+
 		int count = 0;
-		const int t = TRXPOS.DSAY;
-		const int b = t + (int)TRXREG.RRH;
-		for (int y = t; y < b; y++)
+		// tx/ty are absolute coordinates of the next pixel to write, including after a partial transfer.
+		int x = tx;
+		int y = ty;
+		const int b = static_cast<int>(TRXPOS.DSAY) + static_cast<int>(TRXREG.RRH);
+		// Input is consumed in bytes; the parity of count selects the low or high nibble.
+		const int total = len * 2;
+		for (; y < b; y++, x = l)
 		{
-			for (int x = l; x < r; x++)
+			for (; x < r; x++)
 			{
-				mem.WritePixel4(x, y, src[count >> 1] >> ((count & 1) << 2), BITBLTBUF.DBP, BITBLTBUF.DBW);
+				mem.WritePixel4(x & 0x7FF, y & 0x7FF, src[count >> 1] >> ((count & 1) << 2), BITBLTBUF.DBP, BITBLTBUF.DBW);
 				count++;
+
+				// Stop when the input is exhausted and preserve the next position for continuation.
+				if (count >= total)
+				{
+					tx = (x + 1 < r) ? x + 1 : l;
+					ty = (x + 1 < r) ? y : y + 1;
+					return;
+				}
 			}
 		}
+		// The rectangle is complete; ignore the unused high nibble of an odd-sized final byte.
+		tx = l;
+		ty = b;
 		return;
 	}
 

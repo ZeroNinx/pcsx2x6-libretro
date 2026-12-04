@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <ostream>
 #include <fstream>
+#include <type_traits>
 
 const char* ShaderEntryPoint(ShaderConvert value)
 {
@@ -902,10 +903,40 @@ void GSDevice::DrawMultiStretchRects(
 
 void GSDevice::SortMultiStretchRects(MultiStretchRect* rects, u32 num_rects)
 {
-	// Depending on num_rects, insertion sort may be better here.
-	std::sort(rects, rects + num_rects, [](const MultiStretchRect& lhs, const MultiStretchRect& rhs) {
-		return lhs.src < rhs.src || lhs.filter < rhs.filter;
-	});
+	// Callers must ensure that reordering is safe: entries must have no overlap dependencies.
+	// CreateMergedSource preserves the input order when preloading is involved and does not call this.
+	// Bound the worst-case work: extracting each group and moving the intervening ranges is O(n^2).
+	// Longer lists retain their order; consumers batch consecutive entries and do not require grouping.
+	constexpr u32 MAX_GROUPED_RECTS = 64;
+	if (num_rects < 2 || num_rects > MAX_GROUPED_RECTS)
+		return;
+
+	// Entries are moved bytewise, so they must be trivially copyable; use the actual type size.
+	static_assert(std::is_trivially_copyable_v<MultiStretchRect>, "SortMultiStretchRects moves rects bytewise");
+
+	// Match the grouping keys used by both hardware backends: source, filter and write mask.
+	const auto same_group = [](const MultiStretchRect& lhs, const MultiStretchRect& rhs) {
+		return lhs.src == rhs.src && lhs.filter == rhs.filter && lhs.wmask.wrgba == rhs.wmask.wrgba;
+	};
+
+	MultiStretchRect held;
+	for (u32 start = 0; start < num_rects; start++)
+	{
+		// [start, end) is the group led by the first entry; later entries retain their order.
+		u32 end = start + 1;
+		for (u32 i = end; i < num_rects; i++)
+		{
+			if (!same_group(rects[start], rects[i]))
+				continue;
+			// Move rects[i] to end, shifting the intervening range one slot to the right.
+			held = rects[i];
+			std::memmove(rects + end + 1, rects + end, (i - end) * sizeof(MultiStretchRect));
+			rects[end] = held;
+			end++;
+		}
+		// This group is complete; the next group starts at end.
+		start = end - 1;
+	}
 }
 
 void GSDevice::ClearCurrent()

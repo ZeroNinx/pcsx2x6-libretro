@@ -52,6 +52,7 @@ The changes below cover core lifecycle, persistence, and libretro integration. S
 | A restore that fails after it started changing the VM marks persistent data untrusted, so SRAM and BIOS NVRAM are not written back for that session; a complete restore clears the mark | `pcsx2/VMManager.h`, `pcsx2/VMManager.cpp` |
 | The GS thread handle can be released while the process terminates, after the system ended the thread, so the static thread object is destroyed without reporting an unjoined thread; normal shutdown still joins it | `pcsx2/MTGS.h`, `pcsx2/MTGS.cpp` |
 | The host can override core settings after user hardware fixes are masked and game fixes are applied, on every load of the core settings; the core uses it for its Texture Inside Render Target option without enabling manual hardware fixes | `pcsx2/VMManager.h`, `pcsx2/VMManager.cpp` |
+| Unknown video modes use NTSC display parameters for offset and divider calculations, keeping reset and presentation table indices valid | `pcsx2/GS/GSState.cpp` |
 
 ## Version identity
 
@@ -80,7 +81,7 @@ These are selected backports, not a full update to either upstream project. Loca
 | [PCSX2 `904a0942f`](https://github.com/PCSX2/pcsx2/commit/904a0942f059544ff208d63b7d8d875e0ea4df5b) | D3D11 cached view cleanup | Release cached render-target and depth-stencil views during destruction. |
 | [PCSX2 `785675708`](https://github.com/PCSX2/pcsx2/commit/78567570875dd55fcc05b0f03992a5199313c058) | Audio parameter comparison | Compare fields instead of object padding, avoiding unnecessary output stream recreation. |
 | [LRPS2 `d082be9b3`](https://github.com/libretro/parallel-ps2/commit/d082be9b3487704aba49da0719d31c50bfc17699) | Copy list stable grouping | Locally adapted: stable groups by source, filter and write mask only when preloading is absent; lists over 64 entries retain their order. |
-| [PCSX2 `d1662db34`](https://github.com/PCSX2/pcsx2/commit/d1662db34afa310d2665b85af98405f61e440911) | PSMT4 odd-width transfers | Adapted to absolute x6 transfer coordinates and the original rectangle endpoint; ignore the unused final high nibble. |
+| [PCSX2 `d1662db34`](https://github.com/PCSX2/pcsx2/commit/d1662db34afa310d2665b85af98405f61e440911) | PSMT4 odd-width transfers | Adapted to absolute x6 transfer coordinates and the original rectangle endpoint; ignore the unused final high nibble. Odd-width writes bypass generic row-table handling, and state validation accepts positions within the original row. Other formats calculate full rows after consuming the continuation prefix. |
 | [PCSX2 `d88510e3a`](https://github.com/PCSX2/pcsx2/commit/d88510e3a68e10ac2fbae8b13f9e7bf101bee906) | Vertex buffer growth | Grow the shared active and spare vertex buffers consistently, retaining local identifiers and sprite behavior. |
 | [PCSX2 `0094351cb`](https://github.com/PCSX2/pcsx2/commit/0094351cb17723abc1ffd72033c8d572f3fb43f2) | PS1 card protocol bounds | Bound the read/write command positions and clear ACK on out-of-range requests. |
 | [PCSX2 `174fc2531`](https://github.com/PCSX2/pcsx2/commit/174fc2531233da382039e68b5fa65b1b5ebae0a3) | PS1 CD transfer window | PIO and DMA use an issued byte window. State data uses stable buffer offsets, mode-independent recovery and pre-load validation; DMA invalidates every affected instruction word. |
